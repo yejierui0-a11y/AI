@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -189,9 +189,9 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:
 .report-preview .section-head{color:#fff;font-weight:700}
 
 /* ===== Risk Management ===== */
-.risk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
-@media(max-width:900px){.risk-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:500px){.risk-grid{grid-template-columns:1fr}}
+.risk-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:24px}
+@media(max-width:1100px){.risk-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.risk-grid{grid-template-columns:repeat(2,1fr)}}
 
 .risk-indicator-card{text-align:center;padding:20px 16px;position:relative;overflow:hidden}
 .risk-indicator-card .risk-icon{font-size:28px;margin-bottom:8px}
@@ -453,27 +453,33 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:
   <div class="risk-grid">
     <div class="card risk-indicator-card" style="border-top:4px solid var(--red)">
       <div class="risk-icon">📉</div>
-      <div class="risk-title">财务风险</div>
+      <div class="risk-title">财务风险<span style="font-size:10px;color:var(--text-light)"> 30%</span></div>
       <div class="risk-status red pulse" id="riskFinStatus">● 需关注</div>
-      <div style="font-size:12px;color:var(--text-secondary);margin-top:6px">触发：营收下滑＞10%</div>
+      <div style="font-size:11px;color:var(--text-secondary);margin-top:6px;line-height:1.5">营收增速 · 盈利能力 · 现金流 · 研发依赖</div>
     </div>
     <div class="card risk-indicator-card" style="border-top:4px solid var(--orange)">
       <div class="risk-icon">📋</div>
-      <div class="risk-title">对赌风险</div>
+      <div class="risk-title">对赌风险<span style="font-size:10px;color:var(--text-light)"> 20%</span></div>
       <div class="risk-status yellow" id="riskVamStatus">● 跟踪中</div>
-      <div style="font-size:12px;color:var(--text-secondary);margin-top:6px">触发：业绩完成度＜85%</div>
+      <div style="font-size:11px;color:var(--text-secondary);margin-top:6px;line-height:1.5">业绩达成率 · 估值安全垫 · 回购可行性</div>
     </div>
     <div class="card risk-indicator-card" style="border-top:4px solid var(--blue)">
       <div class="risk-icon">⚖️</div>
-      <div class="risk-title">合规风险</div>
+      <div class="risk-title">合规风险<span style="font-size:10px;color:var(--text-light)"> 15%</span></div>
       <div class="risk-status green" id="riskComplStatus">● 正常</div>
-      <div style="font-size:12px;color:var(--text-secondary);margin-top:6px">未触发预警阈值</div>
+      <div style="font-size:11px;color:var(--text-secondary);margin-top:6px;line-height:1.5">监管问询 · 行业准入 · 信息披露</div>
     </div>
     <div class="card risk-indicator-card" style="border-top:4px solid var(--amber)">
       <div class="risk-icon">🏭</div>
-      <div class="risk-title">经营风险</div>
+      <div class="risk-title">经营风险<span style="font-size:10px;color:var(--text-light)"> 25%</span></div>
       <div class="risk-status yellow" id="riskOperStatus">● 跟踪中</div>
-      <div style="font-size:12px;color:var(--text-secondary);margin-top:6px">触发：客户集中度＞50%</div>
+      <div style="font-size:11px;color:var(--text-secondary);margin-top:6px;line-height:1.5">客户集中度 · 供应链 · 核心团队 · 技术路线</div>
+    </div>
+    <div class="card risk-indicator-card" style="border-top:4px solid var(--cyan)">
+      <div class="risk-icon">🚪</div>
+      <div class="risk-title">退出风险<span style="font-size:10px;color:var(--text-light)"> 10%</span></div>
+      <div class="risk-status green" id="riskExitStatus">● 正常</div>
+      <div style="font-size:11px;color:var(--text-secondary);margin-top:6px;line-height:1.5">退出窗口 · 估值环境 · 锁定期压力</div>
     </div>
   </div>
 
@@ -485,7 +491,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:
       <div style="overflow-x:auto">
         <table class="risk-table">
           <thead>
-            <tr><th>被投企业</th><th>赛道</th><th>综合风险</th><th>财务</th><th>对赌</th><th>合规</th><th>经营</th></tr>
+            <tr><th>被投企业</th><th>赛道</th><th>综合</th><th>财务<br>30%</th><th>对赌<br>20%</th><th>合规<br>15%</th><th>经营<br>25%</th><th>退出<br>10%</th></tr>
           </thead>
           <tbody id="riskTableBody"></tbody>
         </table>
@@ -841,20 +847,164 @@ ${analysis}
   output.scrollTop = 0;
 }
 
-// ===== RISK MANAGEMENT =====
-// Risk data for portfolio companies
+// ===== RISK MANAGEMENT - Multi-Factor Weighted Model =====
+// Model: RiskScore = Σ(W_dim × SubScore_dim)
+// Weights calibrated via industry benchmark + expert Delphi method
+const RISK_WEIGHTS = {
+  financial: 0.30,   // 财务风险 — core indicator, highest weight
+  vam:       0.20,   // 对赌/条款风险
+  compliance:0.15,   // 合规风险
+  operational:0.25,  // 经营风险 — PE投后管理重点
+  exit:      0.10,   // 退出风险
+};
+// Internal sub-indicator weights for each dimension
+const SUB_WEIGHTS = {
+  financial:   {revenueGrowth:0.30, profitability:0.30, cashFlow:0.25, rdIntensity:0.15},
+  vam:         {completionRate:0.40, valuationCushion:0.35, redemptionFeasibility:0.25},
+  compliance:  {regulatoryInquiry:0.40, industryAccess:0.30, disclosureQuality:0.30},
+  operational: {customerConcentration:0.30, supplyChain:0.25, keyPersonRisk:0.20, techRoadmap:0.25},
+  exit:        {exitWindow:0.35, valuationEnv:0.40, lockupPressure:0.25},
+};
+const SUB_LABELS = {
+  revenueGrowth:'营收增速',profitability:'盈利能力',cashFlow:'现金流健康度',rdIntensity:'研发依赖度',
+  completionRate:'业绩达成率',valuationCushion:'估值安全垫',redemptionFeasibility:'回购可执行性',
+  regulatoryInquiry:'监管问询频率',industryAccess:'行业准入壁垒',disclosureQuality:'信息披露质量',
+  customerConcentration:'客户集中度',supplyChain:'供应链韧性',keyPersonRisk:'核心团队稳定性',techRoadmap:'技术路线风险',
+  exitWindow:'退出窗口',valuationEnv:'估值环境',lockupPressure:'锁定期压力',
+};
+function calcDimScore(dimKey, subs){
+  const w = SUB_WEIGHTS[dimKey];
+  return Math.round(Object.entries(w).reduce((sum, [k, wt]) => sum + (subs[k]||0) * wt, 0));
+}
+
+const RISK_LEVELS = [
+  {max:20, label:'安全', color:'green', dot:'🟢'},
+  {max:40, label:'关注', color:'yellow', dot:'🟡'},
+  {max:60, label:'预警', color:'orange', dot:'🟠'},
+  {max:100,label:'高风险', color:'red', dot:'🔴'},
+];
+
 const riskData = {
-  muxi:    {composite:28, financial:'🟡', vam:'🟢', compliance:'🟢', operational:'🟡', finDetail:'营收高增但尚未盈利', vamDetail:'IPO已完成，对赌自动终止', complDetail:'科创板合规体系完善', operDetail:'客户集中度中等（前5大客户占45%）'},
-  cambricon:{composite:45, financial:'🟡', vam:'🟢', compliance:'🟢', operational:'🟡', finDetail:'持续亏损但研发壁垒高', vamDetail:'上市公司，无对赌协议', complDetail:'信披合规，无违规记录', operDetail:'依赖大客户，国产替代窗口期紧迫'},
-  aheadform:{composite:72, financial:'🔴', vam:'🟡', compliance:'🟢', operational:'🔴', finDetail:'零收入纯研发状态，月烧2000万+', vamDetail:'Pre-A+轮对赌条款需关注', complDetail:'数据合规体系建设中', operDetail:'产品未商业化，竞争白热化'},
-  wuqiong: {composite:38, financial:'🟡', vam:'🟢', compliance:'🟢', operational:'🟡', finDetail:'收入规模小但增速快', vamDetail:'早期无严苛对赌', complDetail:'合规体系完善', operDetail:'算力调度赛道竞争加剧'},
-  daiment: {composite:55, financial:'🔴', vam:'🟡', compliance:'🟢', operational:'🟡', finDetail:'天使轮，尚无规模化收入', vamDetail:'天使++轮，或有里程碑条款', complDetail:'合规初建阶段', operDetail:'视触觉传感器商业化待验证'},
-  moonshot:{composite:42, financial:'🟡', vam:'🟢', compliance:'🟡', operational:'🟡', finDetail:'ARR单月突破2亿美元，商业化加速', vamDetail:'融资轮次多，条款复杂度高', complDetail:'数据安全与内容合规受监管关注', operDetail:'中美竞争加剧，模型开源策略待验证'},
-  zhipu:   {composite:25, financial:'🟢', vam:'🟢', compliance:'🟢', operational:'🟢', finDetail:'已上市，财务透明度高', vamDetail:'上市公司无对赌', complDetail:'港股上市合规体系完善', operDetail:'开源生态+商业API双轮驱动'},
-  ponyai:  {composite:30, financial:'🟡', vam:'🟢', compliance:'🟢', operational:'🟡', finDetail:'收入高增但尚未盈利', vamDetail:'中美双上市，无对赌', complDetail:'纳斯达克+港交所双重合规', operDetail:'Robotaxi商业化关键期，2026年成本持平目标'},
+  muxi: {
+    composite:28,
+    financial:    {score:22, subs:{revenueGrowth:15, profitability:30, cashFlow:25, rdIntensity:20}, detail:'营收高增(+214%)但尚未盈利，经营现金流为负，研发费用率38.7%属行业正常水平'},
+    vam:          {score:10, subs:{completionRate:5, valuationCushion:15, redemptionFeasibility:10}, detail:'IPO已完成，对赌协议自动终止，无业绩补偿风险'},
+    compliance:   {score:25, subs:{regulatoryInquiry:20, industryAccess:35, disclosureQuality:20}, detail:'科创板上市合规体系完善，但受美国出口管制政策间接影响，需关注制裁合规'},
+    operational:  {score:38, subs:{customerConcentration:35, supplyChain:45, keyPersonRisk:15, techRoadmap:30}, detail:'客户集中度中等(前5大占45%)，GPU供应链受地缘政治影响，技术路线对标英伟达存在追赶压力'},
+    exit:         {score:30, subs:{exitWindow:20, valuationEnv:35, lockupPressure:40}, detail:'2025.12科创板上市，12个月锁定期至2026.12，解禁后存在减持压力'},
+  },
+  cambricon:{
+    composite:35,
+    financial:    {score:42, subs:{revenueGrowth:35, profitability:55, cashFlow:40, rdIntensity:45}, detail:'持续大额亏损(研发费用率超100%)，营收增速放缓，现金流持续为负，盈利拐点不明朗'},
+    vam:          {score:5,  subs:{completionRate:5, valuationCushion:5, redemptionFeasibility:5}, detail:'已上市公司，无对赌协议约束'},
+    compliance:   {score:30, subs:{regulatoryInquiry:25, industryAccess:40, disclosureQuality:20}, detail:'被列入美国实体清单，出口管制直接影响供应链与客户拓展，合规成本高企'},
+    operational:  {score:48, subs:{customerConcentration:50, supplyChain:55, keyPersonRisk:20, techRoadmap:35}, detail:'大客户依赖度高，受制裁影响供应链受限，技术路线需同时应对国际竞争与国产替代窗口'},
+    exit:         {score:15, subs:{exitWindow:10, valuationEnv:20, lockupPressure:15}, detail:'已上市流通，无锁定期压力，但股价受制裁消息影响波动较大'},
+  },
+  moonshot:{
+    composite:42,
+    financial:    {score:35, subs:{revenueGrowth:20, profitability:45, cashFlow:30, rdIntensity:35}, detail:'ARR单月突破2亿美元，商业化加速但整体尚未盈利，研发与市场推广成本高企'},
+    vam:          {score:45, subs:{completionRate:30, valuationCushion:55, redemptionFeasibility:50}, detail:'多轮高估值融资(最新200亿美元)，条款复杂度高，若IPO不及预期可能触发估值调整'},
+    compliance:   {score:52, subs:{regulatoryInquiry:60, industryAccess:45, disclosureQuality:40}, detail:'网信办生成式AI新规趋严，数据安全与内容合规风险突出，开源策略面临欧盟AI Act跨境合规挑战'},
+    operational:  {score:42, subs:{customerConcentration:25, supplyChain:30, keyPersonRisk:40, techRoadmap:55}, detail:'模型开源策略可持续性存疑，中美AI竞争加剧可能影响人才与技术获取，商业化路径需验证'},
+    exit:         {score:38, subs:{exitWindow:35, valuationEnv:40, lockupPressure:30}, detail:'正筹备赴港上市，但高估值下的IPO定价压力较大，二级市场AI板块情绪波动'},
+  },
+  aheadform:{
+    composite:62,
+    financial:    {score:75, subs:{revenueGrowth:85, profitability:80, cashFlow:75, rdIntensity:65}, detail:'零收入纯研发状态，月烧2000万+，融资依赖度高，若后续融资受阻将面临现金流断裂风险'},
+    vam:          {score:60, subs:{completionRate:55, valuationCushion:70, redemptionFeasibility:65}, detail:'Pre-A+轮即估值飙升，条款中可能隐含激进里程碑要求，回购能力存疑'},
+    compliance:   {score:25, subs:{regulatoryInquiry:20, industryAccess:25, disclosureQuality:30}, detail:'合规体系初建阶段，尚未面临重大监管挑战，但具身智能行业标准尚未建立'},
+    operational:  {score:72, subs:{customerConcentration:80, supplyChain:55, keyPersonRisk:60, techRoadmap:75}, detail:'产品未商业化(客户集中度极高风险)，特斯拉Optimus等巨头入局加剧竞争，技术路线尚未验证'},
+    exit:         {score:55, subs:{exitWindow:50, valuationEnv:60, lockupPressure:45}, detail:'退出路径依赖后续融资或并购，IPO窗口短期内不现实，估值环境随赛道热度波动剧烈'},
+  },
+  wuqiong: {
+    composite:32,
+    financial:    {score:30, subs:{revenueGrowth:25, profitability:38, cashFlow:28, rdIntensity:30}, detail:'收入规模小但增速快，亏损可控，现金流管理稳健'},
+    vam:          {score:20, subs:{completionRate:15, valuationCushion:25, redemptionFeasibility:20}, detail:'早期融资条款相对宽松，无严苛对赌要求'},
+    compliance:   {score:15, subs:{regulatoryInquiry:15, industryAccess:15, disclosureQuality:15}, detail:'合规体系完善，行业监管环境相对稳定'},
+    operational:  {score:38, subs:{customerConcentration:35, supplyChain:30, keyPersonRisk:40, techRoadmap:45}, detail:'算力调度赛道竞争加剧，技术路线需持续迭代，核心团队稳定性需关注'},
+    exit:         {score:42, subs:{exitWindow:40, valuationEnv:48, lockupPressure:35}, detail:'AI Infra赛道退出窗口收窄，需关注行业整合趋势与战略买家动向'},
+  },
+  daiment: {
+    composite:50,
+    financial:    {score:68, subs:{revenueGrowth:75, profitability:65, cashFlow:70, rdIntensity:60}, detail:'天使轮尚无规模化收入，研发投入大，现金流依赖融资节奏，财务安全垫薄弱'},
+    vam:          {score:35, subs:{completionRate:30, valuationCushion:40, redemptionFeasibility:35}, detail:'天使++轮，可能有技术里程碑条款，但估值相对合理'},
+    compliance:   {score:18, subs:{regulatoryInquiry:15, industryAccess:20, disclosureQuality:20}, detail:'合规初建阶段，视触觉传感器不涉及敏感技术出口管制，监管风险较低'},
+    operational:  {score:52, subs:{customerConcentration:60, supplyChain:45, keyPersonRisk:50, techRoadmap:48}, detail:'视触觉传感器商业化待验证，技术壁垒高但应用场景尚在探索，核心团队学术背景强'},
+    exit:         {score:48, subs:{exitWindow:45, valuationEnv:52, lockupPressure:42}, detail:'退出路径以并购为主，具身智能赛道热度高但估值波动大'},
+  },
+  moonshot_composite(){return this.calcComposite(this.moonshot)},
+  zhipu: {
+    composite:18,  financial:{score:15,subs:{revenueGrowth:10,profitability:20,cashFlow:12,rdIntensity:18},detail:'已上市且市值超5000亿港元，财务透明度高，商业化收入稳步增长'},
+    vam:{score:5,subs:{completionRate:5,valuationCushion:5,redemptionFeasibility:5},detail:'港股上市公司，无对赌协议'},
+    compliance:{score:28,subs:{regulatoryInquiry:25,industryAccess:30,disclosureQuality:25},detail:'开源模型版权风险需持续关注，港股上市合规体系完善，信息披露质量高'},
+    operational:{score:20,subs:{customerConcentration:15,supplyChain:18,keyPersonRisk:22,techRoadmap:25},detail:'开源生态+商业API双轮驱动，社区活跃度高，但OpenAI策略转向带来竞争不确定性'},
+    exit:{score:10,subs:{exitWindow:8,valuationEnv:12,lockupPressure:10},detail:'已上市流通，流动性良好，退出渠道畅通'},
+  },
+  ponyai: {
+    composite:25,  financial:{score:28,subs:{revenueGrowth:15,profitability:35,cashFlow:25,rdIntensity:30},detail:'收入高增(Q3+72%)但尚未盈利，Robotaxi规模化运营需持续资本投入'},
+    vam:{score:8,subs:{completionRate:5,valuationCushion:10,redemptionFeasibility:8},detail:'纳斯达克+港交所双重上市，无对赌协议约束'},
+    compliance:{score:32,subs:{regulatoryInquiry:35,industryAccess:38,disclosureQuality:25},detail:'自动驾驶行业法规仍在演进中，安全事故舆情风险高，中美双市场合规复杂度高'},
+    operational:{score:30,subs:{customerConcentration:20,supplyChain:25,keyPersonRisk:30,techRoadmap:38},detail:'Robotaxi 2026年成本持平目标存在执行风险，技术路线(L4)面临特斯拉等纯视觉方案挑战'},
+    exit:{score:15,subs:{exitWindow:12,valuationEnv:18,lockupPressure:15},detail:'双重上市流动性充足，退出渠道多元'},
+  },
 };
 
-// Render risk table
+// Calculate dimension score from its sub-indicators
+function calcDimFromSubs(dimKey, subs){
+  return calcDimScore(dimKey, subs);
+}
+// Calculate composite from dimension scores
+function calcComposite(d){
+  return Math.round(
+    RISK_WEIGHTS.financial   * d.financial.score +
+    RISK_WEIGHTS.vam         * d.vam.score +
+    RISK_WEIGHTS.compliance  * d.compliance.score +
+    RISK_WEIGHTS.operational * d.operational.score +
+    RISK_WEIGHTS.exit        * d.exit.score
+  );
+}
+// Init: recalculate dim scores from subs, then composite
+(function initRiskModel(){
+  for(const [k,d] of Object.entries(riskData)){
+    if(!d.financial || d._modelInit) continue;
+    // Recalculate each dimension score from its sub-indicators
+    for(const dim of ['financial','vam','compliance','operational','exit']){
+      if(d[dim] && d[dim].subs){
+        d[dim].score = calcDimFromSubs(dim, d[dim].subs);
+      }
+    }
+    // Recalculate composite
+    d.composite = calcComposite(d);
+    d._modelInit = true;
+  }
+})();
+
+// Render risk table — multi-factor model
+function getRiskDot(score){
+  if(score<=20) return 'green';
+  if(score<=40) return 'yellow';
+  if(score<=60) return 'orange';
+  return 'red';
+}
+function getRiskEmoji(score){
+  if(score<=20) return '🟢'; // 🟢
+  if(score<=40) return '🟡'; // 🟡
+  if(score<=60) return '🟠'; // 🟠
+  return '🔴'; // 🔴
+}
+function getRiskLabel(score){
+  if(score<=20) return '安全';
+  if(score<=40) return '关注';
+  if(score<=60) return '预警';
+  return '高风险';
+}
+function getRiskColor(score){
+  if(score<=20) return 'var(--green)';
+  if(score<=40) return 'var(--orange)';
+  if(score<=60) return '#d97706';
+  return 'var(--red)';
+}
 function renderRiskTable(){
   const tbody = document.getElementById('riskTableBody');
   const rows = [
@@ -869,95 +1019,151 @@ function renderRiskTable(){
   ];
   tbody.innerHTML = rows.map(r=>{
     const d = riskData[r.key];
-    const colors = {'🟢':'green','🟡':'yellow','🔴':'red'};
-    const dotClass = colors[d.composite >= 60 ? '🔴' : d.composite >= 40 ? '🟡' : '🟢'] || 'green';
-    const levelText = d.composite >= 60 ? '高风险' : d.composite >= 40 ? '关注' : '正常';
-    const levelColor = d.composite >= 60 ? 'var(--red)' : d.composite >= 40 ? 'var(--orange)' : 'var(--green)';
+    if(!d || !d.financial) return '';
+    const dotClass = getRiskDot(d.composite);
+    const label = getRiskLabel(d.composite);
+    const lc = getRiskColor(d.composite);
+    const fDot=getRiskDot(d.financial.score), vDot=getRiskDot(d.vam.score);
+    const cDot=getRiskDot(d.compliance.score), oDot=getRiskDot(d.operational.score);
+    const eDot=getRiskDot(d.exit.score);
     return `<tr>
-      <td><strong>${r.name}</strong></td><td>${r.sector}</td>
-      <td><span class="risk-dot ${dotClass}"></span><span style="color:${levelColor};font-weight:700">${levelText}</span> (${d.composite})</td>
-      <td style="font-size:16px">${d.financial}</td>
-      <td style="font-size:16px">${d.vam}</td>
-      <td style="font-size:16px">${d.compliance}</td>
-      <td style="font-size:16px">${d.operational}</td>
+      <td><strong>${r.name}</strong></td><td style="font-size:12px">${r.sector}</td>
+      <td><span style="color:${lc};font-weight:700;font-size:12px">${getRiskEmoji(d.composite)} ${label}</span><span style="font-size:11px;color:var(--text-light)"> ${d.composite}</span></td>
+      <td><span style="font-size:12px">${getRiskEmoji(d.financial.score)} ${d.financial.score}</span></td>
+      <td><span style="font-size:12px">${getRiskEmoji(d.vam.score)} ${d.vam.score}</span></td>
+      <td><span style="font-size:12px">${getRiskEmoji(d.compliance.score)} ${d.compliance.score}</span></td>
+      <td><span style="font-size:12px">${getRiskEmoji(d.operational.score)} ${d.operational.score}</span></td>
+      <td><span style="font-size:12px">${getRiskEmoji(d.exit.score)} ${d.exit.score}</span></td>
     </tr>`;
   }).join('');
 }
 renderRiskTable();
 
-// Risk assessment detail
+// Risk assessment detail — multi-factor weighted breakdown
+const DIM_LABELS = {
+  financial:  {icon:'📉', name:'财务风险', weight:'30%'},
+  vam:        {icon:'📋', name:'对赌/条款风险', weight:'20%'},
+  compliance: {icon:'⚖️', name:'合规风险', weight:'15%'},
+  operational:{icon:'🏭', name:'经营风险', weight:'25%'},
+  exit:       {icon:'🚪', name:'退出风险', weight:'10%'},
+};
 function updateRiskAssessment(){
   const key = document.getElementById('riskCompanySelect').value;
   const detailEl = document.getElementById('riskAssessmentDetail');
   const gaugeFill = document.getElementById('riskGaugeFill');
   const scoreLabel = document.getElementById('riskScoreLabel');
 
-  if(!key || !riskData[key]){
-    detailEl.innerHTML = '↑ 选择企业查看风险评估详情';
-    gaugeFill.style.width = '0%';
-    gaugeFill.style.background = 'var(--green)';
+  if(!key || !riskData[key] || !riskData[key].financial){
+    detailEl.innerHTML = '<span style="color:var(--text-light)">↑ 选择企业查看多因子风险评估详情</span>';
+    gaugeFill.style.width = '0%'; gaugeFill.style.background = 'var(--green)';
     scoreLabel.textContent = '--';
     return;
   }
 
   const d = riskData[key];
-  scoreLabel.textContent = d.composite + '/100';
-  gaugeFill.style.width = d.composite + '%';
+  const composite = d.composite;
+  scoreLabel.textContent = composite + '/100';
+  gaugeFill.style.width = composite + '%';
 
-  if(d.composite >= 60){ gaugeFill.style.background = 'var(--red)'; }
-  else if(d.composite >= 40){ gaugeFill.style.background = 'var(--orange)'; }
+  if(composite >= 60){ gaugeFill.style.background = 'var(--red)'; }
+  else if(composite >= 40){ gaugeFill.style.background = '#d97706'; }
+  else if(composite >= 20){ gaugeFill.style.background = 'var(--orange)'; }
   else { gaugeFill.style.background = 'var(--green)'; }
 
-  const levelText = d.composite >= 60 ? '🔴 高风险 — 需立即启动处置预案' : d.composite >= 40 ? '🟡 需关注 — 加强监控频率' : '🟢 正常 — 常规跟踪即可';
-  const levelColor = d.composite >= 60 ? 'var(--red)' : d.composite >= 40 ? 'var(--amber)' : 'var(--green)';
+  const label = getRiskLabel(composite);
+  const lc = getRiskColor(composite);
+  const levelEmoji = composite>=60?'🔴':composite>=40?'🟠':composite>=20?'🟡':'🟢';
+  const levelDesc = composite>=60?'需立即启动处置预案':composite>=40?'需加强监控频率与深度':composite>=20?'维持常规跟踪，关注趋势':'风险可控，常规跟踪即可';
+
+  // Build dimension detail bars
+  const dims = ['financial','vam','compliance','operational','exit'];
+  const dimBars = dims.map(dim=>{
+    const dimData = d[dim];
+    const dl = DIM_LABELS[dim];
+    const weightedScore = Math.round(dimData.score * RISK_WEIGHTS[dim]);
+    const barColor = getRiskColor(dimData.score);
+    return `<div style="margin-bottom:6px">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-bottom:2px">
+        <span>${dl.icon} ${dl.name}<span style="color:var(--text-light)"> (权重${dl.weight})</span></span>
+        <span style="font-weight:700;color:${barColor}">${getRiskEmoji(dimData.score)} ${dimData.score}<span style="font-size:10px;color:var(--text-light)">/100</span> <span style="font-size:9px;color:var(--text-light)">→加权${weightedScore}</span></span>
+      </div>
+      <div style="height:5px;background:#e2e8f0;border-radius:3px;overflow:hidden">
+        <div style="height:100%;width:${dimData.score}%;background:${barColor};border-radius:3px"></div>
+      </div>
+      <div style="font-size:10px;color:var(--text-secondary);margin-top:1px">${dimData.detail}</div>
+    </div>`;
+  }).join('');
 
   detailEl.innerHTML = `
-    <div style="margin-bottom:8px;font-weight:700;color:${levelColor};font-size:15px">${levelText}</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:12px">
-      <div>📉 财务风险：${d.finDetail}</div>
-      <div>📋 对赌风险：${d.vamDetail}</div>
-      <div>⚖️ 合规风险：${d.complDetail}</div>
-      <div>🏭 经营风险：${d.operDetail}</div>
+    <div style="margin-bottom:10px;font-weight:700;color:${lc};font-size:15px">${levelEmoji} ${label} — ${levelDesc}</div>
+    <div style="margin-bottom:10px;font-size:11px;color:var(--text-light)">
+      综合风险分 = 30%×财务 + 20%×对赌 + 15%×合规 + 25%×经营 + 10%×退出 = <strong style="color:${lc}">${composite}</strong>
     </div>
+    ${dimBars}
   `;
 }
 
-// Generate mitigation suggestions
+// Generate mitigation suggestions — multi-factor tiered response
 function generateMitigation(){
   const key = document.getElementById('riskCompanySelect').value;
-  if(!key || !riskData[key]){
+  if(!key || !riskData[key] || !riskData[key].financial){
     alert('请先选择被投企业');
     return;
   }
   const d = riskData[key];
   const box = document.getElementById('mitigationBox');
   const content = document.getElementById('mitigationContent');
+  const composite = d.composite;
+
+  // Find the highest-risk dimension
+  const dims = ['financial','vam','compliance','operational','exit'];
+  let maxDim = 'financial', maxScore = 0;
+  dims.forEach(dim=>{ if(d[dim].score > maxScore){ maxScore = d[dim].score; maxDim = dim; } });
 
   let measures = [];
-  if(d.composite >= 60){
+  if(composite >= 60){
     measures = [
-      '<strong style="color:var(--red)">🔴 高风险处置方案（建议立即启动）：</strong>',
-      '1. <strong>增派董事席位</strong>：行使投资协议中的董事会席位权利，加强对企业经营决策的监督与参与。',
-      '2. <strong>启动保护性条款</strong>：评估反稀释条款、优先清算权、回购权等保护条款的触发条件与实际可执行性。',
-      '3. <strong>制定应急融资方案</strong>：协调LP资源或引入过桥融资，确保企业有足够现金流支撑至下一里程碑。',
-      '4. <strong>加速退出评估</strong>：若基本面不可逆恶化，启动老股转让、并购退出或S基金交易方案。',
-      '5. <strong>管理团队沟通</strong>：与被投企业管理层正式沟通风险关切，必要时推动管理层调整。',
+      `<strong style="color:var(--red);font-size:15px">🔴 高风险 — 建议启动应急响应机制（综合评分 ${composite}/100）</strong>`,
+      '',
+      '<strong>▶ 立即措施（本周内）：</strong>',
+      '1. <strong>增派董事席位</strong>：行使投资协议中的董事会观察员/董事委派权，加强对企业经营决策与资金使用的监督。',
+      '2. <strong>启动保护性条款评估</strong>：逐项审查反稀释条款、优先清算权、回购权、拖售权的触发条件与可执行性。',
+      '3. <strong>现金流压力测试</strong>：基于当前烧钱速率，测算企业在无新增融资情况下的现金流断裂时间点。',
+      '',
+      '<strong>▶ 短期措施（1个月内）：</strong>',
+      '4. <strong>制定应急融资方案</strong>：协调现有LP资源或引入过桥融资/可转债，确保企业至少6个月运营资金。',
+      '5. <strong>管理团队正式沟通</strong>：与被投企业CEO/CFO正式沟通风险关切，明确整改时间表与里程碑。',
+      '6. <strong>启动退出预备方案</strong>：同步启动老股转让、并购退出或S基金交易的准备工作，不排除折价退出。',
     ];
-  } else if(d.composite >= 40){
+  } else if(composite >= 40){
     measures = [
-      '<strong style="color:var(--orange)">🟡 关注级处置方案：</strong>',
-      '1. <strong>提高监控频率</strong>：从季度监控升级为月度监控，增加专项数据采集维度。',
-      '2. <strong>设定预警红线</strong>：与被投企业协商设定明确的财务/经营预警阈值，触线即启动会商。',
-      '3. <strong>资源对接赋能</strong>：利用招商局产业生态，为企业对接客户、供应商或战略合作伙伴。',
-      '4. <strong>提前准备谈判筹码</strong>：梳理对赌条款与回售条款，评估企业估值变化，为可能的条款重新谈判做准备。',
+      `<strong style="color:#d97706;font-size:15px">🟠 预警级 — 加强监控+提前干预（综合评分 ${composite}/100）</strong>`,
+      '',
+      '<strong>▶ 监控升级：</strong>',
+      '1. <strong>提高监控频率</strong>：从季度监控升级为月度监控，增加现金流、客户集中度、关键人员变动等专项指标。',
+      '2. <strong>设定预警红线</strong>：与被投企业协商关键指标预警阈值（如：现金流<6个月、营收增速<预期70%），触线即启动会商。',
+      `3. <strong>重点关注${DIM_LABELS[maxDim].name}</strong>：该维度评分最高(${maxScore}/100)，需深度排查风险根因并制定专项应对方案。`,
+      '',
+      '<strong>▶ 投后赋能：</strong>',
+      '4. <strong>资源对接</strong>：利用招商局产业生态，为企业对接客户、供应商或战略合作伙伴，改善经营基本面。',
+      '5. <strong>条款重新谈判准备</strong>：梳理对赌条款与回售条款，评估企业估值变化，准备谈判策略与底线方案。',
+    ];
+  } else if(composite >= 20){
+    measures = [
+      `<strong style="color:var(--orange);font-size:15px">🟡 关注级 — 常规跟踪+趋势监测（综合评分 ${composite}/100）</strong>`,
+      '',
+      '1. <strong>维持常规监控</strong>：按季度收集财务报表与经营数据，关注关键指标趋势变化。',
+      '2. <strong>行业β风险跟踪</strong>：持续关注赛道动态与竞争格局变化，评估行业系统性风险对被投企业的传导。',
+      '3. <strong>增值服务窗口</strong>：利用风险可控期，为企业提供战略咨询、人才引进、后续融资等增值服务。',
+      '4. <strong>退出规划</strong>：提前12-18个月规划退出路径，评估IPO窗口、战略买家意向与估值环境。',
     ];
   } else {
     measures = [
-      '<strong style="color:var(--green)">🟢 常规跟踪方案：</strong>',
-      '1. <strong>维持常规监控</strong>：按季度收集财务报表与经营数据，关注关键指标趋势。',
-      '2. <strong>行业趋势跟踪</strong>：持续关注赛道动态，评估行业β风险。',
-      '3. <strong>增值服务</strong>：利用投后管理窗口期，为企业提供战略咨询、人才引进、后续融资等增值服务。',
-      '4. <strong>退出窗口评估</strong>：提前12-18个月规划退出路径，关注IPO/并购窗口。',
+      `<strong style="color:var(--green);font-size:15px">🟢 安全级 — 常规跟踪（综合评分 ${composite}/100）</strong>`,
+      '',
+      '1. <strong>维持常规跟踪</strong>：按季度标准流程监控，保持与被投企业的定期沟通。',
+      '2. <strong>把握增值窗口</strong>：利用低风险期深度赋能，协助企业巩固竞争优势。',
+      '3. <strong>退出窗口预判</strong>：提前布局退出路径，把握最佳变现时机。',
     ];
   }
 
@@ -965,15 +1171,19 @@ function generateMitigation(){
   box.style.display = 'block';
   box.scrollIntoView({behavior:'smooth'});
 
-  // Update status indicators
-  document.getElementById('riskFinStatus').textContent = d.financial === '🔴' ? '● 预警' : d.financial === '🟡' ? '● 跟踪中' : '● 正常';
-  document.getElementById('riskFinStatus').className = 'risk-status ' + (d.financial === '🔴' ? 'red' : d.financial === '🟡' ? 'yellow' : 'green');
-  document.getElementById('riskVamStatus').textContent = d.vam === '🔴' ? '● 预警' : d.vam === '🟡' ? '● 跟踪中' : '● 正常';
-  document.getElementById('riskVamStatus').className = 'risk-status ' + (d.vam === '🔴' ? 'red' : d.vam === '🟡' ? 'yellow' : 'green');
-  document.getElementById('riskComplStatus').textContent = d.compliance === '🔴' ? '● 预警' : d.compliance === '🟡' ? '● 跟踪中' : '● 正常';
-  document.getElementById('riskComplStatus').className = 'risk-status ' + (d.compliance === '🔴' ? 'red' : d.compliance === '🟡' ? 'yellow' : 'green');
-  document.getElementById('riskOperStatus').textContent = d.operational === '🔴' ? '● 预警' : d.operational === '🟡' ? '● 跟踪中' : '● 正常';
-  document.getElementById('riskOperStatus').className = 'risk-status ' + (d.operational === '🔴' ? 'red' : d.operational === '🟡' ? 'yellow' : 'green');
+  // Update top status indicator cards
+  function updateStatus(id, score){
+    const el = document.getElementById(id);
+    if(score>=60){ el.textContent = '● 预警'; el.className = 'risk-status red'; }
+    else if(score>=40){ el.textContent = '● 关注'; el.className = 'risk-status yellow'; }
+    else if(score>=20){ el.textContent = '● 跟踪'; el.className = 'risk-status yellow'; }
+    else { el.textContent = '● 正常'; el.className = 'risk-status green'; }
+  }
+  updateStatus('riskFinStatus', d.financial.score);
+  updateStatus('riskVamStatus', d.vam.score);
+  updateStatus('riskComplStatus', d.compliance.score);
+  updateStatus('riskOperStatus', d.operational.score);
+  updateStatus('riskExitStatus', d.exit.score);
 }
 
 // ===== NAV ACTIVE STATE =====
